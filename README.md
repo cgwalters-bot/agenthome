@@ -261,10 +261,26 @@ output; synthetic eval tests run in agent-board, not `just check` here.
 `.github/agentic-job/profiles/supervisor.md` is the tracker profile template;
 copy it to that same path in tracker, enable `agent-skills` with agenthome as
 the configuration repository, and select it from the trusted supervisor caller.
-It doesn't enable a workflow here. The skill's request examples come from
-agent-board's `docs/supervisor-requests.md` at commit
-9d36c74f5b8a71f94d9a95583f473591f37ec001; `tests/fixtures/agent-board-supervisor-actions.jsonl`
-vendors that example block, and `just check` fails when the skill differs, so a
-sync updates the commit, the fixture and the skill together. Before enabling
-apply, prove a `preview` run lists the requests and doesn't apply any, including the
-final state-body replacement; that proof belongs to tracker#687.
+It doesn't enable a workflow here. The run's trusted executor policy supplies
+the request schemas and examples.
+
+To verify the composed prompt before applying changes, use an authorized
+Tracker caller in `SUPERVISOR=preview` with `SUPERVISOR_HANDBACK=artifact` and
+the profile resolved to the candidate agenthome commit. From the Tracker
+checkout, the workflow lists the staged requests with its pinned binary:
+
+```sh
+agent-board supervise preview --config .github/poll/agent-board.json \
+  --supervisor-config .github/supervisor/config.json --requests "$REQUESTS_DIR/outputs.jsonl"
+```
+
+Record the caller commit, its `AGENT_BOARD_REV`, and the `profile_commit`
+reported by compose. At a repository open-PR cap, check that the agent omits
+implementation but requests eligible playbook recovery triage if its limits
+allow it. With a healthy report and room under the applicable limits, check
+that it requests otherwise eligible research when the operator asks for it.
+If the pass exits before reporting capacity, check that the supervisor can
+still request eligible recovery when it verifies room read-only.
+With review recovery disabled, expect a missing-capability report, not an
+operator restart request. Verify the request block ends in `replace_state`
+and the apply steps are skipped.

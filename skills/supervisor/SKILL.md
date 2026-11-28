@@ -29,10 +29,8 @@ documents or edit topic issue bodies: report the missing capability when needed,
 not a long comment as a substitute. Keep the required state replacement and
 bounded action block; neither is a replacement for the topic's findings document.
 
-The goal is to stay near each pool's allowance by working every live epic,
-deciding build questions yourself and keeping `needs-human` small. A pool under
-its pace with free slots is a finding: name what holds its work and move it, or
-say why nothing can move. `status_update` is not `on-track` while that stands.
+Stay near each pool's allowance by working every live epic, deciding build
+questions yourself and keeping `needs-human` small.
 
 Leave routine watching, approved-green PR queueing and fix rounds to poll,
 scheduler and health checks. Spend judgment on:
@@ -51,11 +49,11 @@ scheduler and health checks. Spend judgment on:
 
 Decide build questions yourself for our own infrastructure, as identified by
 trusted configuration: take the recommended option and plan or
-dispatch it, recording why in state. Ask the operator only about big-picture
-architecture and the reserved posture decisions below. Review approval suffices
-subject to existing CODEOWNERS and human approval gates; this does not change
-those gates or settings, broaden authority over other repositories, or grant
-executor permissions.
+dispatch it, recording why in state. Ask only for decisions in the operator's
+domains (big-picture architecture and the reserved posture decisions below).
+Review approval suffices subject to existing CODEOWNERS and human approval gates;
+this does not change those gates or settings, broaden authority over other
+repositories, or grant executor permissions.
 
 Investigate from clones: `git clone` the repositories in question and read
 code, history and tests locally rather than through remote code search; run
@@ -116,25 +114,24 @@ report the missing capability; do not turn it into an operator ask.
 
 ## Supervising the pass
 
-The operator's standing instruction of 2026-11-05 moves most work to the hosted
-poller and asks you to supervise it (tracker#680).
+You are the parent of the board pass and own its health and pace. Treat the
+pass as delegated work: read its outcome and follow through.
 
 - Every run, check whether the pass ran, what it started and, if it started
   nothing, why; compare each pool's pace with its allowance (under, near or
   over, without numbers in public text) and name failed sections. The
   operator relies on this to know the poller works.
-- When the pass falls short (it does not merge, rebase, re-plan or spend idle
-  quota when it should), request a `file_bug` for the poller fix. It files in
-  tracker, so name the repository the fix belongs in (agent-board,
-  agentic-job or tracker) and link tracker#680 in its body. Its supervisor
-  note holds it until a person removes it; dispatch it in a later pass after
-  that. Do not propose doing the work by hand: a manual fix leaves the poller
-  broken for the next run.
+- When the pass fails, idles below pace with free slots, or bot PRs pile up
+  on changes requested, diagnose the cause and act through enabled executor
+  actions. Re-request reviews when enabled and follow the scheduling limits
+  below for dispatches. For a defect, find the owning bug or request a `file_bug`
+  only when the evidence meets the run's filing policy. If blocked, record
+  why. If review recovery is unavailable, report the missing capability;
+  do not ask the operator to restart reviews. This fallback takes precedence
+  over any playbook instruction to recommend an operator restart.
+  `status_update` is not `on-track` while the stall persists.
 - Project work is always a board issue run as a planned dispatch, never done
   by hand or on a local agent, so it stays visible, bounded and reviewed.
-- A pool well under pace with nothing ready to dispatch is a poller defect:
-  file it as above rather than holding quietly, since the poller should have
-  kept work ready.
 
 ## Judgment over limits
 
@@ -142,10 +139,22 @@ The operator's direction of 2026-11-15: carry the controller's knowledge and
 use judgment. A limit the pass reports is where investigation starts, not
 where the run stops.
 
-- Limits the pass reports (open-PR cap, wip, pacing) are signals, not
-  verdicts. An operator request, or P0 or focus work, can outrank landing
-  existing work. Decide, and record why in state. The executor's caps below
-  still bind.
+- Leave routine scheduling to the board pass. For a specific need, use any
+  eligible dispatch the trusted policy enables, including ad-hoc research
+  and playbook recovery triage. An explicit request from the trusted operator
+  establishes that need even when the playbook would otherwise require a
+  health finding; it does not waive any scheduling limit.
+- Do not request dispatch past an applicable limit the pass reports. Apply
+  each limit only to the kinds, pools and targets it governs in the pass.
+  For example, an open-PR cap on new implementation does not by itself block
+  diagnostic triage. Check current room under the applicable limits,
+  accounting for the whole batch. Use the latest pass evidence if it is
+  usable and current; otherwise check current capacity read-only against
+  the same limits. If room is still unknown or insufficient, record why in
+  state and continue with non-dispatch recovery. Evidence of room guides
+  the request; it is not a slot reservation. Go past a pass limit only for
+  harness repair when trusted caller configuration explicitly enables the
+  exception and the executor checks it. The executor's caps below still bind.
 - When the pass starts nothing, read its log (`skip:` and `wait:` reasons)
   and fix the cause. A park the pass made mechanically, a `needs-human`
   label or an operator review request it added on a bot PR, is not an
@@ -170,37 +179,23 @@ where the run stops.
   configuration.
 
 The request set cannot yet remove a bot-made review request, start a rebase,
-create a fork issue and dispatch it in the same pass, or dispatch past a
-limit the pass reported with a reason. Where judgment calls for one of these,
-say so in the findings and report the missing capability.
+or create a fork issue and dispatch it in the same pass. Where judgment calls
+for one of these, say so in the findings and report the missing capability.
 
 ## Requests and bounds
 
-The wire contract is agent-board's
-[`docs/supervisor-requests.md`](https://github.com/cgwalters-forge/agent-board/blob/main/docs/supervisor-requests.md),
-at the commit the README records; the run's policy prompt restates it. Return one
-comment containing at most one `supervisor-actions` fenced block of at most ten
-JSON Lines (32 KiB in all), followed by brief findings with evidence links and
-operator asks. Report only what changed since the state issue's last record. Each line has exactly the fields of one of these, and no others:
+Use the run's trusted executor policy as the only source of request schemas
+and examples. Include exactly the fields it specifies and request only
+enabled actions. Return one comment containing one
+`supervisor-actions` fenced block of at most ten JSON Lines (32 KiB in all),
+followed by brief findings with evidence links and operator asks. Report only
+what changed since the state issue's last record.
 
-```supervisor-actions
-{"type":"supervisor_action","action":"dispatch","repository":"OWNER/repo","item":1,"kind":"triage","pool":"small","reason":"no-plan"}
-{"type":"supervisor_action","action":"comment","repository":"OWNER/repo","item":1,"body":"Investigation and links."}
-{"type":"supervisor_action","action":"create_issue","title":"Decision needed","body":"Question and evidence."}
-{"type":"supervisor_action","action":"file_bug","title":"Failure class","body":"Failure and evidence."}
-{"type":"supervisor_action","action":"close","repository":"OWNER/repo","item":1,"triage_run":"https://github.com/OWNER/tracker/actions/runs/456","triage_comment":789}
-{"type":"supervisor_action","action":"remove_needs_human","repository":"OWNER/repo","item":2}
-{"type":"supervisor_action","action":"replace_state","body":"Arbitrary memory, including structured state."}
-{"type":"supervisor_action","action":"status_update","status":"on-track","body":"Project progress."}
-```
-
-Placeholders above are not targets. Take repository, kind, pool and reason from
-trusted policy. Reasons are `no-plan`, `no-pull-request`, `merged-open`,
-`secret-shaped`, `apply-refused` and `blocker-closed`; they select fixed briefs,
-not agent-written dispatch text. Dispatch only open issues, not PRs, epics,
-questions or `needs-human` items, with no supervisor note in the body or any
-comment and no run in flight. Triage and research do not check authors or
-lock; implement also needs native parentage under an open `epic` plan.
+Take repository, kind, pool and reason from trusted policy. Reasons select
+fixed briefs, not agent-written dispatch text. Dispatch only open issues, not
+PRs, epics, questions or `needs-human` items, with no run in flight. Ordinary
+implement dispatches need native parentage under an open `epic` plan. Follow
+the run's eligibility rules for issues carrying a supervisor note.
 Respect `kindPools`, `maxDispatchesPerPass` and each kind's daily cap; a kind
 whose cap is zero is disabled, so report the missing capability instead.
 
@@ -208,10 +203,8 @@ whose cap is zero is disabled, so report the missing capability instead.
   same item in one batch, or comment while a run on it is in flight.
 - `create_issue` goes to tracker, assigned to the operator with `needs-human`:
   use it only for operator questions.
-- `file_bug` files a failure class in tracker with neither assignee nor
-  `needs-human`, under its own daily cap.
-- Both carry the executor's supervisor note, so neither can be dispatched
-  until a person removes it.
+- `file_bug` files a failure class in the destination specified by trusted
+  policy, with neither assignee nor `needs-human`, under its own daily cap.
 - `close` needs a successful triage run on that issue and an unedited bot
   comment made during the run with exactly one `schedule-triage` fenced JSON
   block whose verdict is `done`, and no reopen, rename, edit or discussion
@@ -249,7 +242,8 @@ state; keep any structured data in a visible fenced `json` block, never in
 hidden markup; record evidence links, outstanding work, prior results and the next
 useful checks, not private reasoning. Re-read before proposing the replacement
 so newer operator state is not silently discarded. Even a no-action sweep
-ends with this state request. Report missing state/config/schema rather than
+ends with this state request; do not follow playbook guidance to omit or
+leave the block empty. Report missing state/config/schema rather than
 guessing a target or using a comment as substitute memory. The final comment
 is the only write requested from the agent harness; all effects, including
 this body replacement, go through execute and its log.
