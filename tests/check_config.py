@@ -41,7 +41,6 @@ FORBIDDEN = [
     r"\bcgwalters(-bot)?\b", "bot-land", "bot-pr", "bot-operator",
     "bot-git", r"bootstrap\.md", "worker-preamble",
 ]
-AGENT_BOARD_COMMIT = "9d36c74f5b8a71f94d9a95583f473591f37ec001"
 
 
 def require(condition, message):
@@ -482,12 +481,6 @@ def navigation(text):
     raise ValueError("has a Code navigation section")
 
 
-def actions_block(text):
-    blocks = re.findall(r"^```supervisor-actions\n(.*?)^```$", text, re.M | re.S)
-    require(len(blocks) == 1, "exactly one supervisor-actions block")
-    return blocks[0]
-
-
 class ConfigurationTests(unittest.TestCase):
     def test_configuration_is_valid(self):
         check(load())
@@ -820,22 +813,17 @@ class RulesTests(unittest.TestCase):
             "subcommand module", "--help", "at least one test", "no credentials",
         ])
 
-    def test_the_supervisor_skill_sends_agent_boards_requests_at_the_pinned_commit(self):
+    def test_the_supervisor_skill_uses_the_runtime_request_schema(self):
         skill = read("skills/supervisor/SKILL.md")
-        self.assertEqual(actions_block(skill), read("tests/fixtures/agent-board-supervisor-actions.jsonl"))
-        self.assertIn(AGENT_BOARD_COMMIT, read("README.md"))
+        self.assertNotIn("```supervisor-actions", skill)
+        self.assertNotIn('"type":"supervisor_action"', skill)
+        self.assertIn("the only source of request schemas and examples", normalized(skill))
+        self.assertIn("End the batch with exactly one `replace_state` request", skill)
         self.assertNotIn("Triage found this issue done", skill)
         self.assertIn("`schedule-triage`", skill)
         profile = read(".github/agentic-job/profiles/supervisor.md")
         self.assertNotIn("Generated-by", profile)
-        for text in (skill, profile):
-            self.assertIn("under its pace with free slots is a finding", text.replace("\n", " "))
         self.assertNotIn("Leave routine watching, pacing", skill.replace("\n", " "))
-        with self.assertRaises(ValueError):
-            actions_block("No block.\n")
-        self.assertEqual(actions_block("```supervisor-actions\n{}\n```\n"), "{}\n")
-        with self.assertRaises(ValueError):
-            actions_block("```supervisor-actions\n{}\n```\n" * 2)
 
     def test_supervisor_build_decisions_preserve_scope_and_reserved_posture(self):
         self.assert_phrases(["skills/supervisor/SKILL.md"], [
@@ -851,16 +839,28 @@ class RulesTests(unittest.TestCase):
 
     def test_supervisor_judges_limits_instead_of_bailing(self):
         self.assert_phrases(["skills/supervisor/SKILL.md"], [
-            "Limits the pass reports (open-PR cap, wip, pacing) are signals",
+            "Do not request dispatch past an applicable limit the pass reports",
+            "Apply each limit only to the kinds, pools and targets it governs in the pass",
+            "Check current room under the applicable limits, accounting for the whole batch",
+            "only for harness repair when trusted caller configuration explicitly enables the exception and the executor checks it",
             "`skip:` and `wait:` reasons", "is not an operator decision: clear it",
             "Rebase conflicting bot PRs; do not close them", "arrange it the same day",
             "actually turned them on", "request a `file_bug` naming agent-board",
             "never from hardcoded repository lists", "Targets still come only from trusted configuration",
             "The executor's caps below still bind", "stay until a person lifts them",
             "cannot yet remove a bot-made review request, start a rebase",
-            "dispatch past a limit the pass reported with a reason",
         ])
-        self.assertNotIn("diagnose and act", normalized(read("skills/supervisor/SKILL.md")))
+
+    def test_supervisor_owns_the_board_pass(self):
+        self.assert_phrases([
+            "skills/supervisor/SKILL.md", ".github/agentic-job/profiles/supervisor.md",
+        ], ["parent of the board pass", "own its health and pace", "operator's domains"])
+        self.assert_phrases(["skills/supervisor/SKILL.md"], [
+            "idles below pace with free slots", "bot PRs pile up on changes requested",
+            "Re-request reviews when enabled", "only when the evidence meets the run's filing policy",
+            "This fallback takes precedence over any playbook instruction to recommend an operator restart",
+            "do not ask the operator to restart reviews",
+        ])
 
     def test_the_check_refuses_each_kind_of_bad_input(self):
         def skill(name):
