@@ -82,8 +82,9 @@ The ast-explore skill is copied from `cgwalters-bot/homegit`,
 
 `just discover-models` previews newer stable models in the families already
 declared by the praxis prompt tiers; `just discover-models --write` writes the
-bump, including role profile references and regression-test IDs. Preview is the
-default so inspecting releases cannot accidentally change routing. Set
+bump, including role profile references. Preview is the
+default so inspecting releases cannot accidentally change routing. A bump keeps
+the outgoing model definition unchanged for callers that still select it. Set
 `BROKER_BASE_URL` (including `/v1`) and `BROKER_API_KEY` in the caller environment.
 Nothing schedules this by default. Discovery checks models.dev (opencode's
 catalog), OpenAI's Markdown model overview and per-model pages, and Anthropic's
@@ -100,8 +101,9 @@ so a broker login redirect cannot leak the run token. Discovery is intentionally
 separate from the network-free `just check`.
 
 `tools/model-sources.json` records provider prices and limits for each bump,
-the URLs corroborating them, and configured caps. Existing local context/input
-and output caps are retained, not automatically expanded. Cache creation keeps
+the URLs corroborating them, and configured caps. A shared successor uses the
+tightest context, input and output caps across the outgoing models and the
+provider's limits. Cache creation keeps
 the input rate because the broker meters it as plain input; published provider
 cache-write rates are recorded separately. OpenAI numeric facts must agree with
 models.dev or discovery fails without writing. Claude families are supported

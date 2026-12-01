@@ -488,6 +488,8 @@ class ConfigurationTests(unittest.TestCase):
     def test_invalid_configuration_fails(self):
         # Every mutation in config.rs::invalid_configuration_fails, in order.
         # Paths are into the loaded snapshot, never the checked-in files.
+        baseline = load()
+        active = resolve_pool(baseline["tiers"], POOL, baseline["catalogue"])
         fixtures = [
             ("unknown fallback tier", "tiers.pools.praxis.terra.fallback", "typo"),
             ("missing terminal model", "tiers.pools.praxis.luna.model", None),
@@ -527,12 +529,12 @@ class ConfigurationTests(unittest.TestCase):
             ("not formatted as JSON.stringify", lambda c: c.update(profile=c["profile"].replace("\n  ", "\n\t"))),
         ])
         for message, path, value in [
-            ("leaves models and providers", "model", "praxis/gpt-6-luna"),
+            ("leaves models and providers", "model", active["luna"]),
             ("permission must be", "agent.role-worker.permission.task", "allow"),
             ("permission must be", "agent.role-plan.permission.edit", "allow"),
             ("mode must be primary", f"agent.{LEAD}.mode", "subagent"),
-            ("model must be praxis/gpt-6-luna, the luna tier's", "agent.role-worker.model", "praxis/gpt-6.2-astra"),
-            ("model must be praxis/gpt-6.2-sol, the sol tier's", "agent.role-review.model", "praxis/gpt-6-luna"),
+            (f"model must be {active['luna']}, the luna tier's", "agent.role-worker.model", active["luna"] + "-fixture-mismatch"),
+            (f"model must be {active['sol']}, the sol tier's", "agent.role-review.model", active["sol"] + "-fixture-mismatch"),
         ]:
             edits.append((message, lambda c, p=path, v=value: edit_profile(c, p, v)))
         self.assertEqual(len(edits), 32)
@@ -598,8 +600,11 @@ class ConfigurationTests(unittest.TestCase):
         check_local(c["catalogue"], c["local"])
 
     def test_reasoning_models_request_encrypted_reasoning_for_stateless_turns(self):
-        models = load()["catalogue"]["provider"][POOL]["models"]
-        for name in ("gpt-6.2-sol", "gpt-6.2-astra", "gpt-6-luna"):
+        c = load()
+        models = c["catalogue"]["provider"][POOL]["models"]
+        active = resolve_pool(c["tiers"], POOL, c["catalogue"])
+        for tier in ("sol", "astra", "luna"):
+            name = active[tier].removeprefix(POOL + "/")
             self.assertEqual(models[name]["options"]["include"], ["reasoning.encrypted_content"], name)
 
     def test_every_model_carries_its_list_price_so_opencode_reports_cost(self):

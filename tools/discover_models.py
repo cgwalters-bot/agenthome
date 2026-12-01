@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import signal
 import sys
+from typing import NamedTuple
 import urllib.error
 import urllib.request
 
@@ -21,13 +22,89 @@ MAX_BYTES = 16 * 1024 * 1024
 MAX_PROBES = 8
 MAX_RUNTIME_SECONDS = 600
 FILES = ("prompt-tiers.json", "opencode/opencode.json",
-         "opencode/opencode-runner.json", "roles/opencode/eval-tiered.json",
-         "tests/check_config.py")
+         "opencode/opencode-runner.json", "roles/opencode/eval-tiered.json")
+
+
+def mask_comments(text):
+    # Only full-line comments are supported. Keep offsets and line endings.
+    return re.sub(r"(?<![^\r\n])[^\S\r\n]*//[^\r\n]*", lambda m: " " * len(m[0]), text)
 
 
 def jsonc(text):
-    return json.loads("\n".join(x for x in text.splitlines()
-                              if not x.lstrip().startswith("//")))
+    return json.loads(mask_comments(text))
+
+
+class Member(NamedTuple):
+    key_start: int
+    start: int
+    end: int
+    value: object
+
+
+class ModelEdits:
+    """Find decoded object members, then splice only their original source spans."""
+
+    def __init__(self, text):
+        self.text = text
+        self.clean = mask_comments(text)
+        self.data = json.loads(self.clean)
+        self.decoder = json.JSONDecoder()
+        self.edits = []
+        self.whitespace = re.compile(r"[ \t\r\n]*")
+
+    def members(self, start=0):
+        def skip(pos):
+            return self.whitespace.match(self.clean, pos).end()
+
+        start = skip(start)
+        result = {}
+        if self.clean[start] != "{":
+            return result
+        pos = skip(start + 1)
+        while self.clean[pos] != "}":
+            key, key_end = self.decoder.raw_decode(self.clean, pos)
+            value_start = skip(skip(key_end) + 1)  # past the colon
+            value, end = self.decoder.raw_decode(self.clean, value_start)
+            result[key] = Member(pos, value_start, end, value)
+            pos = skip(end)
+            if self.clean[pos] == ",":
+                pos = skip(pos + 1)
+        return result
+
+    def at(self, *path):
+        start = 0
+        for key in path:
+            member = self.members(start).get(key)
+            if member is None:
+                return {}
+            start = member.start
+        return self.members(start)
+
+    def select(self, members, keys, replacements):
+        for key in keys:
+            if key not in members:
+                continue
+            _, start, end, value = members[key]
+            if isinstance(value, str) and value.startswith("praxis/"):
+                new = replacements.get(value.removeprefix("praxis/"))
+                if new is not None:
+                    self.edits.append((start, end, json.dumps("praxis/" + new)))
+
+    def insert_before(self, member, key, value):
+        start = member.key_start
+        line_start = max(self.text.rfind("\n", 0, start), self.text.rfind("\r", 0, start)) + 1
+        indent = self.text[line_start:start]
+        separator = " "
+        if line_start and not indent.strip(" \t"):
+            eol = "\r\n" if self.text[:line_start].endswith("\r\n") else self.text[line_start - 1]
+            separator = eol + indent
+        self.edits.append((start, start, f"{json.dumps(key)}: {json.dumps(value)},{separator}"))
+
+    def render(self):
+        text = self.text
+        for start, end, replacement in sorted(self.edits, reverse=True):
+            text = text[:start] + replacement + text[end:]
+        return text
 
 
 class NoAuthenticatedRedirect(urllib.request.HTTPRedirectHandler):
@@ -181,46 +258,110 @@ def metadata(model, sources):
             "cross_check": CATALOG, "broker": sources["broker"]["method"]}
 
 
+def effective_limits(limit):
+    # Without an input cap, use context as the upper bound on input.
+    return {"context": limit["context"], "output": limit["output"],
+            "input": limit.get("input", limit["context"])}
+
+
+def compaction_budget(limit):
+    # OpenCode 1.18.35 defaults: an explicit input cap uses a 20k reserve;
+    # otherwise compaction leaves room for the default output cap (at most 32k).
+    # https://github.com/anomalyco/opencode/blob/v1.18.35/packages/opencode/src/session/overflow.ts
+    output = limit["output"]
+    if "input" in limit:
+        return max(0, limit["input"] - min(output, 20_000))
+    return max(0, limit["context"] - min(output, 32_000))
+
+
 def changes(root, sources):
-    texts = {name: (root / name).read_text() for name in FILES}
-    tiers = jsonc(texts[FILES[0]])
-    config = jsonc(texts[FILES[1]])
-    evidence_path = root / "tools/model-sources.json"
-    evidence = json.loads(evidence_path.read_text()) if evidence_path.exists() else {}
+    original = {name: (root / name).read_bytes().decode("utf-8") for name in FILES}
+    texts = original.copy()
+    tiers = ModelEdits(original[FILES[0]])
+    config = ModelEdits(original[FILES[1]])
+    definitions = config.data["provider"]["praxis"]["models"]
+    definition_members = config.at("provider", "praxis", "models")
+    added_evidence = {}
+    additions = {}
     replacements = {}
-    for old, new in candidates(tiers, sources["catalog"]):
+    outgoing_by_successor = {}
+    for old, new in candidates(tiers.data, sources["catalog"]):
         if old in replacements or new not in sources["broker"]["models"]:
             continue
+        replacements[old] = new
+        outgoing_by_successor.setdefault(new, []).append(old)
+
+    # Plan each successor once against the original definitions. All tiers
+    # sharing it must keep their caps, regardless of candidate tie order.
+    for new, outgoing in outgoing_by_successor.items():
+        outgoing = sorted(outgoing)
         facts = metadata(new, sources)
-        previous = config["provider"]["praxis"]["models"][old]
-        entry = copy.deepcopy(previous)
-        entry["cost"] = copy.deepcopy(facts["cost"])
-        # Preserve intentional local caps rather than enabling expensive long contexts.
-        entry["limit"] = {k: min(v, facts["provider_limit"][k]) for k, v in previous["limit"].items()}
         # The broker meters cache creation as plain input, not provider cache writes.
-        entry["cost"]["cache_write"] = entry["cost"]["input"]
+        cost = facts["cost"] | {"cache_write": facts["cost"]["input"]}
+        limits = [definitions[old]["limit"] for old in outgoing]
+        local_caps = [effective_limits(limit) for limit in limits]
+        caps = {k: min(v, *(limit[k] for limit in local_caps)) for k, v in facts["provider_limit"].items()}
+        budget = min(map(compaction_budget, limits))
+        required_includes = {}
+        for old in outgoing:
+            include = (definitions[old].get("options") or {}).get("include")
+            if isinstance(include, list) and "reasoning.encrypted_content" in include:
+                required_includes[old] = include
+        template = next(iter(required_includes), outgoing[0])
+        if new in definitions:
+            entry = definitions[new]
+            if entry.get("id", new) != new:
+                raise ValueError(f"{new}: preinstalled definition has a different API ID")
+            if entry.get("cost") != cost:
+                raise ValueError(f"{new}: preinstalled definition differs from verified cost")
+            if any(type(v) is not int or not 0 < v <= caps[k]
+                   for k, v in effective_limits(entry["limit"]).items()) or compaction_budget(entry["limit"]) > budget:
+                raise ValueError(f"{new}: preinstalled definition exceeds the bump's caps")
+        else:
+            previous = definitions[template]
+            entry = copy.deepcopy(previous)
+            if "id" in entry:
+                entry["id"] = new
+            entry["cost"] = cost
+            implicit = {k: v for k, v in caps.items() if k != "input"}
+            if ("input" not in previous["limit"] and caps["input"] >= caps["context"]
+                    and compaction_budget(implicit) <= budget):
+                entry["limit"] = implicit
+            else:
+                # For an explicit cap, lower input by exactly the excess usable
+                # budget rather than switching an implicit cap to context alone.
+                caps["input"] -= max(0, compaction_budget(caps) - budget)
+                entry["limit"] = caps
+            config.insert_before(definition_members[template], new, entry)
+            additions[new] = entry
+        if any((entry.get("options") or {}).get("include") != include
+               for include in required_includes.values()):
+            raise ValueError(f"{new}: successor definition does not preserve encrypted reasoning")
         facts["configured_limit"] = entry["limit"]
         facts["cache_write_policy"] = "broker meters cache creation as plain input"
-        facts["previous"] = old
-        evidence.pop(old, None)
-        evidence[new] = facts
-        replacements[old] = new
-        pattern = r'(?m)^(\s*)"' + re.escape(old) + r'": \{.*$'
-        texts[FILES[1]], count = re.subn(pattern, lambda m: m[1] + json.dumps(old) + ": " + json.dumps(entry) + ",", texts[FILES[1]])
-        if count != 1:
-            raise ValueError(f"expected one single-line model definition for {old}")
+        facts["previous"] = template
+        added_evidence[new] = facts
     if not replacements:
         return {}
-    for name, text in texts.items():
-        for old, new in replacements.items():
-            text = text.replace(old, new)
-        texts[name] = text
-    # Model entries except the final one carry commas; preserve valid JSONC.
-    texts[FILES[1]] = re.sub(r",(\s*\n\s*})", r"\1", texts[FILES[1]])
-    jsonc(texts[FILES[1]])
-    texts["tools/model-sources.json"] = json.dumps(evidence, indent=2, sort_keys=True) + "\n"
-    return {name: text for name, text in texts.items()
-            if not (root / name).exists() or (root / name).read_text() != text}
+    for tier in tiers.at("pools", "praxis").values():
+        tiers.select(tiers.members(tier.start), ("model",), replacements)
+    texts[FILES[0]] = tiers.render()
+    for name in FILES[1:]:
+        document = config if name == FILES[1] else ModelEdits(original[name])
+        document.select(document.members(), ("model", "small_model"), replacements)
+        for agent in document.at("agent").values():
+            document.select(document.members(agent.start), ("model",), replacements)
+        texts[name] = document.render()
+    if jsonc(texts[FILES[1]])["provider"]["praxis"]["models"] != definitions | additions:
+        raise ValueError("model selection update changed a model definition")
+
+    if added_evidence:
+        name = "tools/model-sources.json"
+        path = root / name
+        original[name] = path.read_bytes().decode("utf-8") if path.exists() else "{}"
+        evidence = json.loads(original[name]) | added_evidence
+        texts[name] = json.dumps(evidence, indent=2, sort_keys=True) + "\n"
+    return {name: text for name, text in texts.items() if original[name] != text}
 
 
 def main():
@@ -235,7 +376,7 @@ def main():
             updates = changes(ROOT, sources)
         for name, text in updates.items():
             if args.write:
-                (ROOT / name).write_text(text)
+                (ROOT / name).write_bytes(text.encode("utf-8"))
         print(("Updated: " if args.write else "Would update: ") + ", ".join(updates) if updates else "No model bumps.")
     except (ValueError, KeyError, OSError) as error:
         # Do not print request objects, credential-bearing URLs or response bodies.
