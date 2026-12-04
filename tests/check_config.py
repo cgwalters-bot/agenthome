@@ -862,6 +862,21 @@ class RulesTests(unittest.TestCase):
             "do not ask the operator to restart reviews",
         ])
 
+    def test_supervisor_audits_the_poller_every_sweep(self):
+        self.assert_phrases([
+            "skills/supervisor/SKILL.md", ".github/agentic-job/profiles/supervisor.md",
+        ], ["Audit the poller every sweep"])
+        self.assert_phrases(["skills/supervisor/SKILL.md"], [
+            "skip and hold counts by reason", "their change since the last sweep",
+            "the last pass run considered", "Pool usage and pace numbers stay out of it",
+            "covers 5 or more PRs", "name the cause behind the largest bucket",
+            "counted, never acted on", "with no PR or run in flight",
+            "a fix round that failed without pushing", "requeues an approved, green PR",
+            "Never act against a review the operator wrote",
+            "only while every pool it would use is at or over pace",
+            "`maxDispatchesPerPass`, `maxDispatchesPerDay`, `dailyCaps`",
+        ])
+
     def test_the_check_refuses_each_kind_of_bad_input(self):
         def skill(name):
             return f"---\nname: {name}\ndescription: Load when testing.\n---\n\nBody.\n"

@@ -33,7 +33,8 @@ Stay near each pool's allowance by working every live epic, deciding build
 questions yourself and keeping `needs-human` small.
 
 Leave routine watching, approved-green PR queueing and fix rounds to poll,
-scheduler and health checks. Spend judgment on:
+scheduler and health checks until they stall (see the audit below). Spend
+judgment on:
 
 - New failure classes: find the owning bug or request a `file_bug` with
   evidence, rather than rerunning an unchanged failure indefinitely.
@@ -132,6 +133,40 @@ pass as delegated work: read its outcome and follow through.
   `status_update` is not `on-track` while the stall persists.
 - Project work is always a board issue run as a planned dispatch, never done
   by hand or on a local agent, so it stays visible, bounded and reviewed.
+
+## Audit the poller every sweep
+
+Recording state is not enough; the operator asked on 2026-12-04 for every
+sweep to measure the poller and act on what holds it back (agenthome#122).
+
+1. Measure from the pass logs after the last pass run the previous sweep
+   recorded: passes run and failed, dispatches per pass, each pool's
+   position against pace (under, at or over), PRs merged, and skip and hold
+   counts by reason. Record in the state's `json` block only these counts,
+   their change since the last sweep, and the last pass run considered.
+   Pool usage and pace numbers stay out of it.
+2. When a pool is under pace, or one skip or hold reason covers 5 or more
+   PRs, name the cause behind the largest bucket. Holds that only a person
+   lifts (see Judgment over limits) and midstream drafts are counted, never acted on. If no
+   open agent-board or tracker issue covers the cause, request a `file_bug`
+   with evidence (pass run and PR links). If an open issue covers it with
+   no PR or run in flight, dispatch an implement run for it when it is
+   eligible, otherwise record why not. A PR for such an issue that sits
+   approved, or at changes requested with no fix round going, is a stall
+   too: diagnose it as below.
+3. Unstick single PRs whose stop is mechanical. Re-request the review after
+   a failed or cancelled review run, and use `remove_needs_human` only for
+   the conflict-only hold it covers. No action yet requeues an approved,
+   green PR or retries a fix round that failed without pushing: name the PR
+   and report the missing capability, or dispatch recovery triage on its
+   issue when eligible. Never act against a review the operator wrote.
+4. "The passes take the free slots" justifies skipping a dispatch only
+   while every pool it would use is at or over pace. Under pace, check
+   room under the applicable limits and dispatch.
+
+All of this stays within the scheduling limits and the executor's caps
+(`maxDispatchesPerPass`, `maxDispatchesPerDay`, `dailyCaps`); when they run
+out, record what is left for the next sweep.
 
 ## Judgment over limits
 
