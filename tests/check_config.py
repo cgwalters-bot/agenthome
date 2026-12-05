@@ -732,6 +732,15 @@ class RulesTests(unittest.TestCase):
                        "harness adds its own attribution trailer"):
             self.assertIn(phrase, text)
 
+    def test_text_writing_requires_a_self_edit_pass(self):
+        text = normalized(read("skills/text-writing/SKILL.md"))
+        for phrase in ("## Self-edit before sending",
+                       "the way a colleague would say it out loud",
+                       "negates through a determiner or quantifier",
+                       "opens with a label and colon",
+                       "won't start a workflow"):
+            self.assertIn(phrase, text)
+
     def test_commit_bodies_stay_the_why_and_never_copy_the_pr(self):
         text = normalized(read("skills/commit-messages/SKILL.md"))
         for phrase in ("`text-writing` skill", "primarily **why**",

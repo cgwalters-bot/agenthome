@@ -5,7 +5,7 @@ description: Rules for issue bodies, pull request descriptions and forge comment
 
 # upstream-text
 
-Rules for forge text, layered on the `text-writing` skill; load it first for attribution, concision and avoiding duplication.
+Rules for forge text, layered on the `text-writing` skill; load it first for attribution, concision, avoiding duplication and the self-edit pass.
 
 Keep PR descriptions and comments short and factual. The operator adds the human framing on nontrivial changes themselves; short bot text makes their edits visible as the human review, while long AI prose buries the signal.
 
