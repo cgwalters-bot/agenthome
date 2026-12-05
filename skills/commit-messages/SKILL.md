@@ -5,7 +5,7 @@ description: How to write short commit messages and pull request descriptions (w
 
 # commit-messages
 
-Rules for commit messages, layered on the `text-writing` skill; load it first for attribution, concision and avoiding duplication.
+Rules for commit messages, layered on the `text-writing` skill; load it first for attribution, concision, avoiding duplication and the self-edit pass.
 
 ## Commit messages
 
