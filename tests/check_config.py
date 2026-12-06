@@ -741,6 +741,13 @@ class RulesTests(unittest.TestCase):
                        "won't start a workflow"):
             self.assertIn(phrase, text)
 
+    def test_review_calibration_keeps_the_blocker_bar(self):
+        self.assert_phrases(["skills/review/SKILL.md"], [
+            "## Calibration", "From round 3", "say so once and recommend the design change",
+            "defaults to off", "unsafe by design", "check the PR's current body",
+            "block on regressions this diff introduces to default behavior or to a safety rule",
+        ])
+
     def test_commit_bodies_stay_the_why_and_never_copy_the_pr(self):
         text = normalized(read("skills/commit-messages/SKILL.md"))
         for phrase in ("`text-writing` skill", "primarily **why**",
