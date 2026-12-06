@@ -1,6 +1,6 @@
 ---
 name: review
-description: Use when reviewing a pull request; check newcomer ergonomics and real-caller preview evidence within the trusted review task's bounds.
+description: Use when reviewing a pull request; check newcomer ergonomics and real-caller preview evidence, and calibrate blockers, within the trusted review task's bounds.
 ---
 
 # Review
@@ -55,3 +55,46 @@ and that no changes were applied. Check the evidence against the claimed
 behavior; a preview flag alone is not proof. If evidence is missing or cannot
 be inspected, report that gap and request it in the review, without running
 against live state or inventing a successful dry run.
+
+## Calibration
+
+Past reviews that blocked when they should have noted the problem once:
+
+- **Same mechanism, new edge case every round.** In
+  [agent-board#1311](https://github.com/cgwalters-forge/agent-board/pull/1311)
+  each of 10 rounds blocked on a new authorization path; in
+  [#1331](https://github.com/cgwalters-forge/agent-board/pull/1331) on a new
+  Cargo lockfile edge case; in
+  [#1330](https://github.com/cgwalters-forge/agent-board/pull/1330) on a new way
+  past a secret denylist. Each blocker was real, but the review never said the
+  mechanism was the problem. From round 3, when a new blocker is another case
+  of the same mechanism, say so once and recommend the design change (let cargo
+  compute the lockfile; use an allowlist, not a denylist; narrow the PR)
+  instead of listing the next case.
+- **Off-by-default features reviewed as if they ship on.** For a capped
+  feature behind a key that defaults to off, block only if turning it on is
+  unsafe by design or the change alters default behavior. Put gaps that only
+  matter once it's enabled under follow-ups.
+- **PR text as a blocker.** agent-board
+  [#1252](https://github.com/cgwalters-forge/agent-board/pull/1252),
+  [#1253](https://github.com/cgwalters-forge/agent-board/pull/1253),
+  [#1263](https://github.com/cgwalters-forge/agent-board/pull/1263),
+  [#1286](https://github.com/cgwalters-forge/agent-board/pull/1286),
+  [#1295](https://github.com/cgwalters-forge/agent-board/pull/1295) and
+  [#1298](https://github.com/cgwalters-forge/agent-board/pull/1298) blocked only
+  on a `Closes #N` for a partly done issue. Report that as one line for the
+  publisher or controller to fix, not as a code blocker. A review rerun replays
+  the old event body, so check the PR's current body before repeating it.
+
+Blocks worth repeating:
+
+- [agentic-job#5298](https://github.com/cgwalters-forge/agentic-job/pull/5298):
+  an early patch-size check disagreed with the publisher's real limit across
+  forges, a concrete mismatch anyone could reproduce.
+- [tracker#2052](https://github.com/cgwalters-forge/tracker/pull/2052): the
+  wording let an agent carry on while it only suspected a vulnerability, which
+  risked public disclosure too early. That's a regression in a safety rule.
+
+Within the trusted task's severity rules, block on regressions this diff
+introduces to default behavior or to a safety rule; everything else is a
+follow-up or a one-line note.
