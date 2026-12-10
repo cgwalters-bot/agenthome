@@ -142,25 +142,65 @@ sweep to measure the poller and act on what holds it back (agenthome#122).
 1. Measure from the pass logs after the last pass run the previous sweep
    recorded: passes run and failed, dispatches per pass, each pool's
    position against pace (under, at or over), PRs merged, and skip and hold
-   counts by reason. Record in the state's `json` block only these counts,
-   their change since the last sweep, and the last pass run considered.
-   Pool usage and pace numbers stay out of it.
+   counts by reason, including pass stops. Record in the state's `json` block
+   only these counts, their change since the last sweep, and the last pass run
+   considered. Pool usage and pace numbers stay out of it.
 2. When a pool is under pace, or one skip or hold reason covers 5 or more
    PRs, name the cause behind the largest bucket. Holds that only a person
-   lifts (see Judgment over limits) and midstream drafts are counted, never acted on. If no
-   open agent-board or tracker issue covers the cause, request a `file_bug`
-   with evidence (pass run and PR links). If an open issue covers it with
-   no PR or run in flight, dispatch an implement run for it when it is
-   eligible, otherwise record why not. A PR for such an issue that sits
-   approved, or at changes requested with no fix round going, is a stall
-   too: diagnose it as below.
-3. Unstick single PRs whose stop is mechanical. Re-request the review after
-   a failed or cancelled review run, and use `remove_needs_human` only for
-   the conflict-only hold it covers. No action yet requeues an approved,
-   green PR or retries a fix round that failed without pushing: name the PR
-   and report the missing capability, or dispatch recovery triage on its
-   issue when eligible. Never act against a review the operator wrote.
-4. "The passes take the free slots" justifies skipping a dispatch only
+   lifts (see Judgment over limits) and midstream drafts are counted, never acted on.
+   Use step 4 for recurring pass-stop issue follow-up, even when a pool is under pace.
+   For other skips and holds, if no open agent-board or tracker issue covers
+   the cause, request a `file_bug` with evidence (pass run and PR links). If an
+   open issue covers it with no PR or run in flight, dispatch an implement run
+   for it when it is eligible, otherwise record why not. A PR for such an issue
+   that sits approved, or at changes requested with no fix round going, is a
+   stall too: diagnose it as below.
+3. Unstick single PRs whose stop is mechanical, regardless of how many PRs
+   share the stop reason. Re-request the review after a failed or cancelled
+   review run, and use `remove_needs_human` only for the conflict-only hold
+   it covers. No action yet requeues an approved, green PR or retries a fix
+   round that failed without pushing: name the PR and report the missing
+   capability, or dispatch recovery triage on its issue when eligible. Never
+   act against a review the operator wrote.
+4. Separately from step 1's log window, tally currently stopped PRs every
+   sweep, including stops recorded before that window. List open PRs in the
+   pass's effective `follow` set, including its configured discovery rules.
+   This is read scope only; executor policy still limits action targets. Use
+   pass logs and health as leads, then verify the configured poll bot's
+   newest round or stop marker and the current hold (for example, the stop's
+   label or pending review request). A queue-only marker supersedes a stop
+   only if it records a reset of that stop.
+   Exclude released or superseded stops; report incomplete reads as such.
+   Count each PR once by the stable reason in its stop comment, not by run
+   links, head SHAs or per-PR outcomes. Count operator-only stops without
+   investigating them. When a reason covers 3 or more PRs, sample up to 3 and
+   read the cited fix or review run output (agent result, final message, push
+   step) to find why. Record what you could not verify.
+
+   Use this step as the only filing path for these stops and health findings
+   about them, not the playbook's two-observation filing rule. Unrelated
+   health findings still use the playbook. Group diagnoses by root cause
+   across stop reasons and matching health findings. For each cause, search
+   open issues in the diagnosed code owner's repository and the policy's
+   filing destination (also agent-board and tracker if distinct). Search by
+   cause as well as signature, so an unmarked issue can match. If the cause,
+   owner or search is incomplete, record the gap rather than filing. If an
+   issue covers the cause, keep evidence under its link in state even if no
+   action is eligible. Do not comment on it: a supervisor comment makes
+   later dispatches reject the issue. Dispatch implementation only when
+   policy permits it and no PR or run is in flight. Otherwise record why
+   in state.
+
+   Reuse the signature recorded in state for this cause, or the health
+   signature if it identifies the same cause, not just a shared symptom.
+   Otherwise hash `<owner/repo>:<component-failure-mode>` (lowercase, no
+   trailing newline) with SHA-256 and take the lowercase hex digest. Use a
+   short, hyphenated name for the diagnosed defect, not the stop reason, run
+   URL, PR number or SHA. Record the cause, key and signature in state. If no
+   open issue covers the cause, request one `file_bug` at the policy's
+   destination with run and PR links. With `bugEpic`, do not file without a
+   verified signature.
+5. "The passes take the free slots" justifies skipping a dispatch only
    while every pool it would use is at or over pace. Under pace, check
    room under the applicable limits and dispatch.
 
