@@ -142,25 +142,39 @@ sweep to measure the poller and act on what holds it back (agenthome#122).
 1. Measure from the pass logs after the last pass run the previous sweep
    recorded: passes run and failed, dispatches per pass, each pool's
    position against pace (under, at or over), PRs merged, and skip and hold
-   counts by reason. Record in the state's `json` block only these counts,
-   their change since the last sweep, and the last pass run considered.
-   Pool usage and pace numbers stay out of it.
+   counts by reason, including pass stops. Record in the state's `json` block
+   only these counts, their change since the last sweep, and the last pass run
+   considered. Pool usage and pace numbers stay out of it.
 2. When a pool is under pace, or one skip or hold reason covers 5 or more
    PRs, name the cause behind the largest bucket. Holds that only a person
-   lifts (see Judgment over limits) and midstream drafts are counted, never acted on. If no
-   open agent-board or tracker issue covers the cause, request a `file_bug`
-   with evidence (pass run and PR links). If an open issue covers it with
-   no PR or run in flight, dispatch an implement run for it when it is
-   eligible, otherwise record why not. A PR for such an issue that sits
-   approved, or at changes requested with no fix round going, is a stall
-   too: diagnose it as below.
-3. Unstick single PRs whose stop is mechanical. Re-request the review after
-   a failed or cancelled review run, and use `remove_needs_human` only for
-   the conflict-only hold it covers. No action yet requeues an approved,
-   green PR or retries a fix round that failed without pushing: name the PR
-   and report the missing capability, or dispatch recovery triage on its
-   issue when eligible. Never act against a review the operator wrote.
-4. "The passes take the free slots" justifies skipping a dispatch only
+   lifts (see Judgment over limits) and midstream drafts are counted, never acted on.
+   Use step 4 for recurring pass-stop issue follow-up, even when a pool is under pace.
+   For other skips and holds, if no open agent-board or tracker issue covers
+   the cause, request a `file_bug` with evidence (pass run and PR links). If an
+   open issue covers it with no PR or run in flight, dispatch an implement run
+   for it when it is eligible, otherwise record why not. A PR for such an issue
+   that sits approved, or at changes requested with no fix round going, is a
+   stall too: diagnose it as below.
+3. Unstick single PRs whose stop is mechanical, regardless of how many PRs
+   share the stop reason. Re-request the review after a failed or cancelled
+   review run, and use `remove_needs_human` only for the conflict-only hold
+   it covers. No action yet requeues an approved, green PR or retries a fix
+   round that failed without pushing: name the PR and report the missing
+   capability, or dispatch recovery triage on its issue when eligible. Never
+   act against a review the operator wrote.
+4. Group pass stops by the stable reason in the pass stop comment, not by
+   run links, head SHAs or per-PR outcomes. Count operator-only stops without
+   investigating them. When a reason covers 3 or more PRs, sample up to 3 and
+   read the cited fix or review run output (agent result, final message, push
+   step) to find why. Record what you could not verify. Group the evidence by
+   root cause across stop reasons. Once per distinct root cause, search the
+   `file_bug` destination that trusted policy names, agent-board and tracker
+   for an open issue that covers it. If none does, request `file_bug` with run
+   and PR links. If one does, do not comment on it: a supervisor comment makes
+   later dispatches reject the issue. Keep the new evidence, with links, under
+   that issue in state, and dispatch an implement run for it when it is
+   eligible with no PR or run in flight. If blocked, record why in state.
+5. "The passes take the free slots" justifies skipping a dispatch only
    while every pool it would use is at or over pace. Under pace, check
    room under the applicable limits and dispatch.
 

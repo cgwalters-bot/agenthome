@@ -898,10 +898,29 @@ class RulesTests(unittest.TestCase):
             "the last pass run considered", "Pool usage and pace numbers stay out of it",
             "covers 5 or more PRs", "name the cause behind the largest bucket",
             "counted, never acted on", "with no PR or run in flight",
+            "regardless of how many PRs share the stop reason",
             "a fix round that failed without pushing", "requeues an approved, green PR",
             "Never act against a review the operator wrote",
             "only while every pool it would use is at or over pace",
             "`maxDispatchesPerPass`, `maxDispatchesPerDay`, `dailyCaps`",
+        ])
+
+    def test_supervisor_diagnoses_recurring_pass_stops(self):
+        self.assert_phrases(["skills/supervisor/SKILL.md"], [
+            "Use step 4 for recurring pass-stop issue follow-up, even when a pool is under pace",
+            "Group pass stops by the stable reason in the pass stop comment",
+            "not by run links, head SHAs or per-PR outcomes",
+            "covers 3 or more PRs, sample up to 3",
+            "read the cited fix or review run output",
+            "agent result, final message, push step",
+            "Count operator-only stops without investigating them",
+            "Group the evidence by root cause across stop reasons",
+            "Once per distinct root cause",
+            "search the `file_bug` destination that trusted policy names, agent-board and tracker",
+            "If none does, request `file_bug` with run and PR links",
+            "do not comment on it: a supervisor comment makes later dispatches reject the issue",
+            "Keep the new evidence, with links, under that issue in state",
+            "dispatch an implement run for it when it is eligible with no PR or run in flight",
         ])
 
     def test_the_check_refuses_each_kind_of_bad_input(self):
