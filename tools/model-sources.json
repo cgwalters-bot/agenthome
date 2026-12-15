@@ -44,5 +44,28 @@
       "output": 128000
     },
     "source": "https://developers.openai.com/api/docs/models/gpt-6.2-sol.md"
+  },
+  "gpt-6.3-astra": {
+    "broker": "POST /responses: completed, matching model ID",
+    "cache_write_policy": "broker meters cache creation as plain input",
+    "configured_limit": {
+      "context": 200000,
+      "input": 200000,
+      "output": 128000
+    },
+    "cost": {
+      "cache_read": 0.4,
+      "cache_write": 10,
+      "input": 8,
+      "output": 40
+    },
+    "cross_check": "https://models.dev/api.json",
+    "previous": "gpt-6.2-astra",
+    "provider_limit": {
+      "context": 1050000,
+      "input": 922000,
+      "output": 128000
+    },
+    "source": "https://developers.openai.com/api/docs/models/gpt-6.3-astra.md"
   }
 }
