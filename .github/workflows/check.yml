@@ -11,11 +11,15 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     env:
-      TOOL_PREFIX: ${{ runner.temp }}/navigation-tools
-      UV_TOOL_DIR: ${{ runner.temp }}/navigation-tools/uv-tools
-      UV_TOOL_BIN_DIR: ${{ runner.temp }}/navigation-tools/bin
       UV_PYTHON_DOWNLOADS: never
     steps:
+      - name: Initialize tool paths
+        run: |
+          tool_prefix="$RUNNER_TEMP/navigation-tools"
+          printf '%s\n' \
+            "TOOL_PREFIX=$tool_prefix" \
+            "UV_TOOL_DIR=$tool_prefix/uv-tools" \
+            "UV_TOOL_BIN_DIR=$tool_prefix/bin" >> "$GITHUB_ENV"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: extractions/setup-just@f8a3cce218d9f83db3a2ecd90e41ac3de6cdfd9b # v3
       - run: just check
