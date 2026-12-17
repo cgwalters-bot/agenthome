@@ -905,9 +905,7 @@ class RulesTests(unittest.TestCase):
             "the last pass run considered", "Pool usage and pace numbers stay out of it",
             "covers 5 or more PRs", "name the cause behind the largest bucket",
             "counted, never acted on", "with no PR or run in flight",
-            "a fix round that failed without pushing", "requeues an approved, green PR",
             "Never act against a review the operator wrote",
-            "only while every pool it would use is at or over pace",
             "`maxDispatchesPerPass`, `maxDispatchesPerDay`, `dailyCaps`",
         ])
 

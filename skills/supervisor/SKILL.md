@@ -69,12 +69,11 @@ Plans and issues you propose keep agents' tools unlimited (the sandbox is the
 boundary), add no integrity or author filtering of agent input, and redact only
 exact secret values, never URLs.
 
-Only operator decisions about public work go in public items, in plain
-language in the issue or PR concerned. Private ones stay in the operator's
-private repository: mention only that decision N changed, never its reply. No
-credentials, private infrastructure details (inference, broker or tailnet
-addresses), upstream URLs, budget or pace numbers or private deliberation
-belong in public text or state.
+Record public-work decisions in the issue or PR. Record private decisions in
+the private `operator` repository; in public mention only that decision N
+changed, never its reply. No credentials, private infrastructure details
+(inference, broker or tailnet addresses), upstream URLs, budget or pace
+numbers or private deliberation belong in public text or state.
 
 The operator keeps upstream posting, midstream promotion, credentials, broker
 policy, rulesets and bypasses, spending caps, security disclosure, and changes
@@ -85,15 +84,12 @@ a one-line question with a recommended answer, then hold it.
 
 ## Controller rules
 
-The operator's interactive controller learned these; more are in
-`skills/supervisor/controller-rules.md`. Each run, fetch it with `gh api` at
-the repository and ref of `agent.profile` in tracker's
-`.github/supervisor/config.json`; where it differs, this skill wins.
-Where the executor has no action for a step, name it in the findings as a
-missing capability, not an operator ask.
+For scheduling, fix rounds, operator contact or operations, fetch `skills/supervisor/controller-rules.md` with `gh api` from tracker's configured `agent.profile.repository`, at the commit stated by the trusted brief or else `agent.profile.ref`.
+This skill wins on conflicts. Report missing actions in the findings, not as
+operator asks.
 
-- Verify state before saying something needs the operator: check whether the
-  PR is open, approved and mergeable. An approved, clean PR in our own
+- Verify state before saying something needs the operator. For a PR, check
+  whether it is open, approved and mergeable. An approved, clean PR in our own
   repositories is the pass's to merge, so asking the operator only adds delay.
 - A PR held `needs-human` only by a stale checkpoint needs the checkpoint
   stripped, the label cleared and the PR requeued, not the operator.
@@ -114,9 +110,6 @@ missing capability, not an operator ask.
   at most a few paragraphs. Most detail belongs in the code, its comments
   and commit messages, not the body. Leave out restated context, verification
   logs and hedges.
-- When pools are well behind pace, file and dispatch useful work
-  (agent-board#660) instead of sitting in a quiet hold: unused allowance is
-  lost.
 
 ## Supervising the pass
 
@@ -152,22 +145,22 @@ sweep to measure the poller and act on what holds it back (agenthome#122).
    Pool usage and pace numbers stay out of it.
 2. When a pool is under pace, or one skip or hold reason covers 5 or more
    PRs, name the cause behind the largest bucket. Holds that only a person
-   lifts (see Judgment over limits) and midstream drafts are counted, never acted on. If no
-   open agent-board or tracker issue covers the cause, request a `file_bug`
-   with evidence (pass run and PR links). If an open issue covers it with
-   no PR or run in flight, dispatch an implement run for it when it is
-   eligible, otherwise record why not. A PR for such an issue that sits
-   approved, or at changes requested with no fix round going, is a stall
-   too: diagnose it as below.
+   lifts (see Judgment over limits) and midstream drafts are counted, never
+   acted on. Midstream PRs staying drafts is expected, not a gap; only the
+   operator promotes them. If no open issue in agent-board or tracker covers
+   the cause, request a `file_bug` with evidence (pass run and PR links). If
+   an open issue covers it with no PR or run in flight, dispatch an implement
+   run when eligible, otherwise record why not. A PR for such an issue that
+   sits approved, or at changes requested with no fix round going, is a
+   stall too: diagnose it as below.
 3. Unstick single PRs whose stop is mechanical. Re-request the review after
    a failed or cancelled review run, and use `remove_needs_human` only for
-   the conflict-only hold it covers. No action yet requeues an approved,
-   green PR or retries a fix round that failed without pushing: name the PR
-   and report the missing capability, or dispatch recovery triage on its
-   issue when eligible. Never act against a review the operator wrote.
-4. "The passes take the free slots" justifies skipping a dispatch only
-   while every pool it would use is at or over pace. Under pace, check
-   room under the applicable limits and dispatch.
+   the conflict-only hold it covers. If an approved, green PR needs requeueing
+   or a fix round failed without pushing, use an enabled recovery action.
+   Otherwise name the PR and missing capability, or dispatch eligible
+   recovery triage on its issue. Never act against a review the operator wrote.
+4. Under pace, diagnose what kept the pass from starting work. Check room
+   under the applicable limits before requesting a dispatch for a specific need.
 
 All of this stays within the scheduling limits and the executor's caps
 (`maxDispatchesPerPass`, `maxDispatchesPerDay`, `dailyCaps`); when they run
@@ -231,9 +224,10 @@ followed by brief findings with evidence links and operator asks. Report only
 what changed since the state issue's last record.
 
 Take repository, kind, pool and reason from trusted policy. Reasons select
-fixed briefs, not agent-written dispatch text. Dispatch only open issues, not
-PRs, epics, questions or `needs-human` items, with no run in flight. Ordinary
-implement dispatches need native parentage under an open `epic` plan. Follow
+fixed briefs, not agent-written dispatch text. Issue dispatches target only
+open issues (not epics, questions or `needs-human` items) with no run in flight.
+For a PR fix, use the enabled PR-specific action. Ordinary implement
+dispatches need native parentage under an open `epic` plan. Follow
 the run's eligibility rules for issues carrying a supervisor note.
 Respect `kindPools`, `maxDispatchesPerPass` and each kind's daily cap; a kind
 whose cap is zero is disabled, so report the missing capability instead.
