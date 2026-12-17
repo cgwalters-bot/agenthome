@@ -701,6 +701,13 @@ class RulesTests(unittest.TestCase):
         self.assertIn("ast-explore/SKILL.md", files)
         check_rules(read("opencode/AGENTS.md"), files)
 
+    def test_shared_supervisor_prompt_links_to_the_earlier_sessions_skill(self):
+        files = read_skills()
+        path = "earlier-sessions/SKILL.md"
+        self.assertIn(path, files)
+        link = f"https://github.com/cgwalters-forge/agenthome/blob/main/skills/{path}"
+        self.assertIn(f"]({link})", files["supervisor/SKILL.md"])
+
     def test_claude_runs_receive_the_same_standing_rules(self):
         claude = read("opencode/CLAUDE.md")
         self.assertEqual(claude, read("opencode/AGENTS.md"))
