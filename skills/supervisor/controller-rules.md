@@ -59,6 +59,7 @@ rules newer than the skill. The skill takes precedence.
 
 ## Operations
 
+- Waiting on reviews and runs, posting plans, filing issues and running passes are agent-board's commands. Never replace one with a script, and treat a missing one as a bug to file. "Put it in git" means facts and decisions, not scripts.
 - Restart a stopped pass chain with `poll-apply.yml`. A bare dispatch of
   `poll.yml` runs one pass without applying or chaining.
 - A run that lost its runner keeps no log. Request a rerun if enabled; don't
