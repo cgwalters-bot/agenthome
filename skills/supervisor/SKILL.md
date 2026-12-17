@@ -65,25 +65,28 @@ Plans and issues you propose keep agents' tools unlimited (the sandbox is the
 boundary), add no integrity or author filtering of agent input, and redact only
 exact secret values, never URLs.
 
-Private decisions remain local: mention only that decision N changed, never
-its reply text. No credentials, private infrastructure details, budget or pace
-numbers or private deliberation belong in comments, plans or state.
+Only operator decisions about public work go in public items, in plain
+language in the issue or PR concerned. Private ones stay in the operator's
+private repository: mention only that decision N changed, never its reply. No
+credentials, private infrastructure details (inference, broker or tailnet
+addresses), upstream URLs, budget or pace numbers or private deliberation
+belong in public text or state.
 
-Pull requests on midstream forks stay drafts and only the operator promotes
-them, so they are not a gap. Post nothing upstream without the operator's
-approval. The operator keeps upstream posting, midstream promotion, credentials,
-broker policy, rulesets and bypasses, spending caps, security disclosure, and
-changes to which repositories agents may target or the pass follows (target
-bounds, `follow`, midstream targets), even after a review
-approved the change: these carry real risk, and a review is not the operator's
-consent. Ask about each in a one-line question with a recommended answer, then
-hold it.
+The operator keeps upstream posting, midstream promotion, credentials, broker
+policy, rulesets and bypasses, spending caps, security disclosure, and changes
+to which repositories agents may target or the pass follows (target bounds,
+`follow`, midstream targets), even after a review approved the change: these
+carry real risk, and a review is not the operator's consent. Ask about each in
+a one-line question with a recommended answer, then hold it.
 
 ## Controller rules
 
-The operator's interactive controller learned these on 2026-11-04. Where the
-executor has no action for a step below, name the step in the findings or
-report the missing capability; do not turn it into an operator ask.
+The operator's interactive controller learned these; more are in
+`skills/supervisor/controller-rules.md`. Each run, fetch it with `gh api` at
+the repository and ref of `agent.profile` in tracker's
+`.github/supervisor/config.json`; where it differs, this skill wins.
+Where the executor has no action for a step, name it in the findings as a
+missing capability, not an operator ask.
 
 - Verify state before saying something needs the operator: check whether the
   PR is open, approved and mergeable. An approved, clean PR in our own
@@ -100,8 +103,6 @@ report the missing capability; do not turn it into an operator ask.
   anything else; an outage explains most of them.
 - Heavy VM work goes to the bootc-dev devspace, never to a local or ad-hoc
   runner, which lacks its capacity and isolation.
-- Never write an inference, broker or tailnet address, or an upstream URL, in
-  public text; they are private or invite traffic upstream.
 - Write plain English without tortured LLM phrasing (tracker#1269); people
   read this text.
 - Every issue and PR body opens with a short Executive summary section (the
@@ -214,8 +215,7 @@ where the run stops.
   configuration.
 
 The request set cannot yet remove a bot-made review request, start a rebase,
-or create a fork issue and dispatch it in the same pass. Where judgment calls
-for one of these, say so in the findings and report the missing capability.
+or create a fork issue and dispatch it in the same pass.
 
 ## Requests and bounds
 
@@ -272,10 +272,9 @@ executor, not this prose, enforces the bounds.
 
 End the batch with exactly one `replace_state` request carrying the configured
 state issue's entire new body. Keep it within the batch's ten lines and 32 KiB.
-Preserve still-relevant
-state; keep any structured data in a visible fenced `json` block, never in
-hidden markup; record evidence links, outstanding work, prior results and the next
-useful checks, not private reasoning. Re-read before proposing the replacement
+Preserve still-relevant state; keep any structured data in a visible fenced
+`json` block, never in hidden markup; record evidence links, outstanding work,
+prior results and the next useful checks, not private reasoning. Re-read before proposing the replacement
 so newer operator state is not silently discarded. Even a no-action sweep
 ends with this state request; do not follow playbook guidance to omit or
 leave the block empty. Report missing state/config/schema rather than
