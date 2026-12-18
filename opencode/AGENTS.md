@@ -31,7 +31,7 @@ Skills are [Agent Skills](https://agentskills.io) in `~/.agents/skills/<name>/SK
 
 - Load the `text-writing` skill before writing a commit message, pull request description, issue, review or comment, and the `commit-messages` skill before writing a commit message or pull request description, or folding a fix into existing commits.
 - Load the `upstream-text` skill before writing a pull request description or a comment on a forge.
-- In an interactive session, load the `subagent-review` skill at the start of a non-trivial task, and the `issue-dispatch` skill when the operator suggests a change to a repository rather than asking you to make it.
+- In an interactive session, load the `subagent-review` skill at the start of a non-trivial task, and the `issue-dispatch` skill when the operator suggests a change to a repository rather than asking you to make it. In an agent job or review, load the `security-findings` skill at the start and give it to any reviewer you start.
 - Load the `commit-review` skill before pushing, opening a pull request, or declaring a commit task complete.
 - Load the `propose-misctool` skill when you wrote custom code that may be useful beyond this task.
 
