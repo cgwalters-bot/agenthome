@@ -46,6 +46,13 @@ and check that it:
 Suggest moving growing sections to existing docs or the Justfile. Apply the
 trusted task's severity rules; this is a review check, not a hard line-count gate.
 
+## Limits and shared configuration
+
+Flag new limits that lack a concrete need, a named constant or setting, a
+generous default, or a short comment explaining the value. Flag configuration
+or workflow files copied between repositories instead of using a shared source,
+and per-repository overrides that do not reflect a real difference.
+
 ## Real-caller preview evidence
 
 Ask for evidence that the change was run against a real caller in preview
