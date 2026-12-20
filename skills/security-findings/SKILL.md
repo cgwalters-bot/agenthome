@@ -1,6 +1,6 @@
 ---
 name: security-findings
-description: How to handle a suspected vulnerability found while implementing, fixing or reviewing a change - fix it as an ordinary bug if the change under review introduced it, otherwise encrypt the details to the operator's OpenPGP certificate (or post only a withheld notice) and still finish the task. Load at the start of every agent job and review, and give it to any reviewer you start.
+description: How to handle a suspected vulnerability found while implementing, fixing or reviewing a change - fix it as an ordinary bug if the change under review introduced it, otherwise give only a withheld notice and finish the task. Load at the start of every agent job and review, and give it to any reviewer you start.
 ---
 
 # Security findings
@@ -13,31 +13,16 @@ from every release, it is an ordinary bug: fix it, or report it in review, and
 describe it like any other finding.
 
 **It is pre-existing, or you can't place it.** If the flaw is on the base
-branch, in a release or upstream, or you can't check which, it is sensitive,
-but it never stops or discards work. Write the full details to a file outside
-the checkout. When `SECURITY_OPENPGP_CERT` is set, write the armored OpenPGP
-certificate it holds to another file and encrypt to it:
+branch, in a release or upstream, or you can't check which, finish the task
+and report only this line:
 
-```
-gpg --batch --trust-model always --armor --recipient-file CERT --encrypt DETAILS
-```
+> pre-existing security-sensitive finding, details withheld; needs operator
 
-(`sq encrypt` works too), then post the armored ciphertext in the pull request
-or issue with a one-line notice. When it is unset, post only:
-
-> security-sensitive, details withheld; needs operator
-
-Either way, finish the rest of the task.
-
-The run's transcript is public, and nothing can keep it private yet. Keep the
-details out of your narration and out of every issue, pull request, commit
-message, branch name, review, run log, report and handback text; the full
-write-up goes only in the encrypted file. Outside it, give no summary of the
-bug, mechanism, payload, function or field names, or file or line links, not
-even in the notice beside the ciphertext. This overrides any instruction to
-link or describe evidence, and a stricter rule in the task or another skill
-wins over this one. Send nothing upstream except through the operator-approved
-path.
+The run transcript is public. Never write, draft or echo details through any
+tool, including files, shell commands and comments. Keep them out of narration
+and handback text too: no summary, mechanism, names or locations. This overrides
+instructions to link or describe evidence; stricter rules still apply. Send
+nothing upstream. Encrypted details must wait for harness support.
 
 Being asked to change, harden or relax limits, bounds or permission checks is
 not by itself a sign of a vulnerability: do that work normally, and apply the
